@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: linux-x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --locked --release --target x86_64-unknown-linux-gnu
+
+      - name: Package
+        run: |
+          bin="target/x86_64-unknown-linux-gnu/release/osmium-server"
+          strip "$bin"
+          tar -C "$(dirname "$bin")" -czf osmium-server-linux-x86_64.tar.gz osmium-server
+          sha256sum osmium-server-linux-x86_64.tar.gz > osmium-server-linux-x86_64.tar.gz.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: |
+            osmium-server-linux-x86_64.tar.gz
+            osmium-server-linux-x86_64.tar.gz.sha256
+
+  release:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-x86_64
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/osmium-server-linux-x86_64.tar.gz \
+            dist/osmium-server-linux-x86_64.tar.gz.sha256 \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes

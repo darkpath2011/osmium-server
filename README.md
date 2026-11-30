@@ -116,6 +116,15 @@ MySQL 表：`osmium_meta`、`osmium_users`、`osmium_devices`、`osmium_tokens`�
 cargo test
 ```
 
+## 发布
+
+推送形如 `v0.1.0` 的标签后，GitHub Actions 会在 Ubuntu 上编译 Linux x86_64 二进制，并创建对应的 [Release](https://github.com/darkpath2011/osmium-server/releases)。附件是 `osmium-server-linux-x86_64.tar.gz` 和它的 SHA256。
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## 许可
 
 MIT。
